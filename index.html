@@ -955,11 +955,13 @@ function showResult(){
 }
 
 /* ---------- ずかん ---------- */
+/* 画像は表紙・クイズと同じ通常読み込みにする（遅延読み込みだと、
+   非表示画面で描画したときに表示切替後も読み込みが始まらないことがある） */
 function renderZukan(){
   $("zukanGrid").innerHTML = TRAINS.map(function(t){
     var got = !!stamps[t.key];
     return '<button type="button" class="card' + (got ? " got" : "") + '" data-key="' + t.key + '">' +
-      '<img src="' + t.img + '" alt="' + t.name + '" loading="lazy">' +
+      '<img src="' + t.img + '" alt="' + t.name + '">' +
       '<span class="stamp">★</span>' +
       '<span class="nm">' + t.name + "</span></button>";
   }).join("");
