@@ -166,14 +166,17 @@
     border:3px solid var(--line); padding:0; min-height:44px;
   }
   .card img{display:block; width:100%; aspect-ratio:16/10.5; object-fit:cover}
-  .card .nm{display:block; padding:9px 8px 11px; font-size:17px; font-weight:900; line-height:1.3; white-space:nowrap}
+  /* スタンプは写真に重ねない（電車の顔が隠れないよう、名前の行の右端に置く） */
+  .card-foot{display:flex; align-items:center; gap:8px; min-height:58px; padding:7px 9px 8px 11px}
+  .card .nm{flex:1; min-width:0; font-size:17px; font-weight:900; line-height:1.25}
   .card .stamp{
-    position:absolute; top:8px; right:8px; width:46px; height:46px; border-radius:50%;
-    display:grid; place-items:center; font-size:24px; transform:rotate(10deg);
-    border:3px dashed #cfd8de; color:#cfd8de; background:rgba(255,255,255,.82);
+    flex:none; width:40px; height:40px; border-radius:50%;
+    display:grid; place-items:center; font-size:21px; transform:rotate(10deg);
+    border:3px dashed #cfd8de; color:#cfd8de; background:#fff;
   }
-  .card.got{border-color:var(--yellow)}
-  .card.got .stamp{border:3px solid var(--red); color:var(--red); background:rgba(255,255,255,.92)}
+  .card.got{border-color:var(--yellow); background:#fff8dd}
+  .card.got .card-foot{background:#fff3cf}
+  .card.got .stamp{border:3px solid var(--red); color:#fff; background:var(--red)}
 
   /* ---------- おめでとう（スタンプ10こ／20こぜんぶ） ---------- */
   .celeb{
@@ -198,18 +201,21 @@
   .celeb-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:7px}
   .celeb-grid.few{gap:9px}
   .celeb-grid.few .celeb-cell{padding:4px 2px 5px}
-  .celeb-grid.few .celeb-cell .nm{min-height:30px; font-size:12px}
+  .celeb-grid.few .celeb-foot{min-height:32px}
+  .celeb-grid.few .celeb-cell .nm{font-size:12px}
   .celeb-cell{
     position:relative; background:#fff; border:2px solid var(--yellow); border-radius:12px;
     padding:3px 2px 4px; animation:celebPop .5s both; animation-delay:var(--d,0s);
   }
   @keyframes celebPop{from{transform:scale(.35) rotate(-9deg); opacity:0}to{transform:scale(1) rotate(0); opacity:1}}
   .celeb-cell img{display:block; width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:8px}
-  .celeb-cell .nm{display:grid; place-items:center; min-height:25px; font-size:10.5px; font-weight:900; line-height:1.15; word-break:break-all}
+  /* スタンプは写真に重ねない（名前の行に小さな丸バッジとして置く） */
+  .celeb-foot{display:flex; align-items:center; gap:3px; min-height:27px; padding-top:2px}
+  .celeb-cell .nm{flex:1; min-width:0; display:grid; place-items:center; font-size:10.5px; font-weight:900; line-height:1.15; word-break:break-all}
   .celeb-cell .stamp{
-    position:absolute; top:-7px; right:-5px; width:26px; height:26px; border-radius:50%;
-    display:grid; place-items:center; font-size:15px; transform:rotate(12deg);
-    border:2.5px solid var(--red); color:var(--red); background:#fff;
+    flex:none; width:21px; height:21px; border-radius:50%;
+    display:grid; place-items:center; font-size:12px; transform:rotate(12deg);
+    border:2.5px solid var(--red); color:#fff; background:var(--red);
   }
   .celeb .big-btn{margin-top:15px; font-size:25px; padding:15px 16px; min-height:64px}
   .celeb .horn-btn{width:100%; margin-top:11px; font-size:19px; padding:11px 16px; min-height:52px}
@@ -221,7 +227,7 @@
     .celeb-stars{font-size:24px}
     .celeb h2{font-size:clamp(40px,12vw,54px)}
     .celeb-msg{font-size:17px; margin-bottom:10px}
-    .celeb-cell .nm{min-height:22px}
+    .celeb-foot{min-height:24px}
     .celeb .big-btn{min-height:56px; font-size:22px; padding:12px}
     .celeb .sub-btn{min-height:50px; font-size:19px; padding:10px}
   }
@@ -840,8 +846,8 @@ function showCelebration(kind){
   $("celebGrid").innerHTML = collected.map(function(t, i){
     return '<div class="celeb-cell" style="--d:' + (i*0.045).toFixed(2) + 's">' +
       '<img src="' + t.img + '" alt="' + t.name + '">' +
-      '<span class="stamp">★</span>' +
-      '<span class="nm">' + t.name + "</span></div>";
+      '<span class="celeb-foot"><span class="stamp" aria-hidden="true">★</span>' +
+      '<span class="nm">' + t.name + "</span></span></div>";
   }).join("");
   /* クイズの途中なら「つづきへ」を出す（最後の問題なら出さない） */
   $("celebContinueBtn").style.display = (qIndex < quiz.length - 1) ? "" : "none";
@@ -987,8 +993,8 @@ function renderZukan(){
     var got = !!stamps[t.key];
     return '<button type="button" class="card' + (got ? " got" : "") + '" data-key="' + t.key + '">' +
       '<img src="' + t.img + '" alt="' + t.name + '">' +
-      '<span class="stamp">★</span>' +
-      '<span class="nm">' + t.name + "</span></button>";
+      '<span class="card-foot"><span class="nm">' + t.name + '</span>' +
+      '<span class="stamp" aria-hidden="true">★</span></span></button>';
   }).join("");
   Array.prototype.forEach.call($("zukanGrid").querySelectorAll(".card"), function(card){
     card.addEventListener("click", function(){
