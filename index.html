@@ -100,7 +100,14 @@
   .end-card h2{margin:6px 0 0; font-size:clamp(44px,13vw,64px); font-weight:900; line-height:1.2; color:var(--red)}
   .end-card .sentence{margin:12px 0 0; font-size:20px; font-weight:700; line-height:1.75}
   .end-card .adult{margin:12px 0 0; font-size:13.5px; font-weight:700; line-height:1.7; color:var(--sub)}
-  .end-card .sub-btn{margin-top:20px}
+  .end-card .big-btn{margin-top:20px; font-size:26px}
+  .end-card .sub-btn{margin-top:12px}
+  .end-close-note{
+    margin:14px 0 0; padding:12px 14px; background:#fff; border:2px dashed var(--red);
+    border-radius:16px; font-size:14.5px; font-weight:700; line-height:1.75; color:var(--ink);
+    text-align:left;
+  }
+  .end-close-note[hidden]{display:none}
 
   /* ---------- クイズ ---------- */
   #quizScreen.on{display:flex; flex-direction:column; height:calc(100dvh - var(--bottom-pad) - 60px); padding-bottom:12px}
@@ -351,7 +358,9 @@
       <p class="stars" aria-hidden="true">★ ★ ★</p>
       <h2>またね！</h2>
       <p class="sentence">あそんでくれて ありがとう！<br>この がめんは、とじて だいじょうぶだよ。<br>スタンプ <b id="endStampCount">0</b>こは、のこっているよ。</p>
-      <p class="adult">おとなむけ：この画面（タブ）を閉じてください。集めたスタンプは保存されたままです。</p>
+      <p class="adult">おとなむけ：下のボタンで画面を閉じられます。集めたスタンプは保存されたままです。</p>
+      <button class="big-btn" id="endCloseBtn" type="button">✕ がめんを とじる</button>
+      <p class="end-close-note" id="endCloseNote" role="status" aria-live="polite" hidden>おとなむけ：ブラウザの仕様で、このボタンからは閉じられませんでした。<br>iPhone／iPadでは、このタブを閉じてください。<br>PCでは、タブの「×」を押してください。<br>集めたスタンプは保存されています。「← もどる」でトップにも戻れます。</p>
       <button class="sub-btn" id="endBackBtn" type="button">← もどる</button>
     </div>
   </section>
@@ -1188,12 +1197,43 @@ function doExit(){
   try{ window.close(); }catch(e){}
   setTimeout(function(){
     $("endStampCount").textContent = Object.keys(stamps).length;
+    $("endCloseNote").hidden = true;
     show("endScreen");
-    try{ $("endBackBtn").focus({preventScroll:true}); }catch(e){}
+    try{ $("endCloseBtn").focus({preventScroll:true}); }catch(e){}
   }, 400);
+}
+/* 「またね！」画面の「✕ がめんを とじる」：音をとめて、全画面なら解除してから閉じる。
+   自分で開いた画面でないとブラウザが閉じるのを止めることがあるので、
+   閉じられなかったら端末別の閉じ方を案内する（ページは壊さない・スタンプは消さない）。 */
+function closeFromEnd(){
+  ended = true;
+  stopBGM();
+  if(duckTimer){ clearTimeout(duckTimer); duckTimer = null; }
+  stopCelebrationFx();
+  if("speechSynthesis" in window) window.speechSynthesis.cancel();
+  if(audioCtx && audioCtx.suspend){
+    try{
+      var p = audioCtx.suspend();
+      if(p && p.catch) p.catch(function(){});
+    }catch(e){}
+  }
+  if(document.fullscreenElement && document.exitFullscreen){
+    try{
+      var fp = document.exitFullscreen();
+      if(fp && fp.catch) fp.catch(function(){});
+    }catch(e){}
+  }
+  try{ window.close(); }catch(e){}
+  try{ self.close(); }catch(e){}
+  setTimeout(function(){
+    /* ここまで来たら閉じられなかった（閉じていればこの処理は動かない） */
+    $("endCloseNote").hidden = false;
+    try{ $("endCloseNote").scrollIntoView({block:"nearest"}); }catch(e){}
+  }, 600);
 }
 function backFromEnd(){
   ended = false;
+  $("endCloseNote").hidden = true;
   show("startScreen");
   unlockAudio();
   if(bgmOn) startBGM();
@@ -1208,6 +1248,7 @@ $("bgmBtn").addEventListener("click", function(){
   if(bgmOn) startBGM(); else stopBGM();   /* オフでもホーン・読み上げは鳴る */
 });
 $("exitBtn").addEventListener("click", askExit);
+$("endCloseBtn").addEventListener("click", closeFromEnd);
 $("endBackBtn").addEventListener("click", backFromEnd);
 $("resetBtnStart").addEventListener("click", askReset);
 $("resetBtnZukan").addEventListener("click", askReset);
